@@ -1,21 +1,24 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Botao } from '../components/Botao';
 
 export function PerfilScreen({ navigation }) {
+  async function handleLogout() {
+    await AsyncStorage.removeItem('@rotine:token');
+    await AsyncStorage.removeItem('@rotine:usuario');
+    navigation.replace('Login');
+  }
+
   return (
     <View style={styles.container}>
       <View style={styles.card}>
         <Text style={styles.avatar}>👤</Text>
-        <Text style={styles.nome}>Usuário Teste</Text>
-        <Text style={styles.email}>usuario@email.com</Text>
+        <Text style={styles.nome}>Usuário Autenticado</Text>
+        <Text style={styles.email}>Sessão ativa via JWT</Text>
       </View>
 
-      <Botao
-        titulo="Sair da Conta (Logout)"
-        corFundo="#DC3545"
-        onPress={() => navigation.replace('Login')}
-      />
+      <Botao titulo="Sair da Conta (Logout)" corFundo="#DC3545" onPress={handleLogout} />
     </View>
   );
 }
