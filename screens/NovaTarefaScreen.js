@@ -1,21 +1,43 @@
 import React, { useState } from 'react';
-import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { ScrollView, Text, View, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { api } from '../services/api';
 import { CATEGORIAS, PRIORIDADES } from '../mocks/dadosMock';
 import { Input } from '../components/Input';
 import { Botao } from '../components/Botao';
 
 export function NovaTarefaScreen({ route, navigation }) {
   const tarefaEdicao = route.params?.tarefa;
+  const idTarefa = tarefaEdicao?.id || tarefaEdicao?._id;
 
   const [titulo, setTitulo] = useState(tarefaEdicao ? tarefaEdicao.titulo : '');
   const [descricao, setDescricao] = useState(tarefaEdicao ? tarefaEdicao.descricao : '');
   const [prazo, setPrazo] = useState(tarefaEdicao ? tarefaEdicao.prazo : '');
   const [categoria, setCategoria] = useState(tarefaEdicao ? tarefaEdicao.categoria : CATEGORIAS[0]);
   const [prioridade, setPrioridade] = useState(tarefaEdicao ? tarefaEdicao.prioridade : 'media');
+  const [salvando, setSalvando] = useState(false);
 
-  function salvar() {
-    Alert.alert('Salvo', tarefaEdicao ? 'Tarefa atualizada!' : 'Nova tarefa cadastrada!');
-    navigation.goBack();
+  async function salvar() {
+    if (!titulo.trim()) {
+      return Alert.alert('Atenção', 'O título da tarefa é obrigatório.');
+    }
+
+    setSalvando(true);
+    const payload = { titulo, descricao, prazo, categoria, prioridade };
+
+    try {
+      if (tarefaEdicao) {
+        await api.put(`/tarefas/${idTarefa}`, payload);
+        Alert.alert('Sucesso', 'Tarefa atualizada no banco!');
+      } else {
+        await api.post('/tarefas', payload);
+        Alert.alert('Sucesso', 'Nova tarefa cadastrada!');
+      }
+      navigation.navigate('Home');
+    } catch (error) {
+      Alert.alert('Erro', 'Não foi possível salvar a tarefa. Verifique sua conexão.');
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
@@ -52,7 +74,11 @@ export function NovaTarefaScreen({ route, navigation }) {
         ))}
       </View>
 
-      <Botao titulo={tarefaEdicao ? 'Salvar Alterações' : 'Cadastrar Tarefa'} onPress={salvar} />
+      {salvando ? (
+        <ActivityIndicator size="large" color="#007BFF" style={{ marginTop: 16 }} />
+      ) : (
+        <Botao titulo={tarefaEdicao ? 'Salvar Alterações' : 'Cadastrar Tarefa'} onPress={salvar} />
+      )}
     </ScrollView>
   );
 }
