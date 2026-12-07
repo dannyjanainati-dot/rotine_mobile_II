@@ -1,38 +1,37 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { api } from '../services/api';
-import { PRIORIDADES } from '../mocks/dadosMock';
 import { Botao } from '../components/Botao';
+
+const PRIORIDADES = { HIGH: '🔴 Alta', MEDIUM: '🟡 Média', LOW: '🟢 Baixa' };
 
 export function DetalhesTarefaScreen({ route, navigation }) {
   const { tarefa } = route.params;
-  const idTarefa = tarefa.id || tarefa._id;
   const [processando, setProcessando] = useState(false);
+  const [erro, setErro] = useState('');
+  const concluida = tarefa.status === 'COMPLETED';
 
-  async function alternarConclusao() {
+  async function alternarStatus() {
+    setErro('');
     setProcessando(true);
     try {
-      await api.put(`/tarefas/${idTarefa}`, {
-        ...tarefa,
-        concluida: !tarefa.concluida,
-      });
-      Alert.alert('Sucesso', 'Status da tarefa atualizado!');
+      await api.put(`/tasks/${tarefa.id}`, { status: concluida ? 'PENDING' : 'COMPLETED' });
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Erro', 'Falha ao atualizar o status da tarefa.');
+      setErro(error.response?.data?.error || 'Erro ao atualizar status.');
     } finally {
       setProcessando(false);
     }
   }
 
-  async function excluirTarefa() {
+  async function excluir() {
+    setErro('');
     setProcessando(true);
     try {
-      await api.delete(`/tarefas/${idTarefa}`);
-      Alert.alert('Excluída', 'Tarefa removida do banco de dados.');
+      await api.delete(`/tasks/${tarefa.id}`);
       navigation.goBack();
     } catch (error) {
-      Alert.alert('Erro', 'Não foi possível excluir a tarefa.');
+      setErro(error.response?.data?.error || 'Erro ao excluir tarefa.');
     } finally {
       setProcessando(false);
     }
@@ -41,35 +40,23 @@ export function DetalhesTarefaScreen({ route, navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.card}>
-        <Text style={styles.titulo}>{tarefa.titulo}</Text>
-        <Text style={styles.info}>Categoria: {tarefa.categoria}</Text>
-        <Text style={styles.info}>Prioridade: {PRIORIDADES[tarefa.prioridade]?.label || tarefa.prioridade}</Text>
-        <Text style={styles.info}>Prazo: {tarefa.prazo}</Text>
-        <Text style={styles.info}>Status: {tarefa.concluida ? '✅ Concluída' : '⏳ Pendente'}</Text>
-
+        <Text style={styles.titulo}>{tarefa.title}</Text>
+        <Text style={styles.info}>Prioridade: {PRIORIDADES[tarefa.priority] || tarefa.priority}</Text>
+        <Text style={styles.info}>Prazo: {tarefa.dueDate ? tarefa.dueDate.split('T')[0] : 'Sem prazo'}</Text>
+        <Text style={styles.info}>Status: {concluida ? '✅ Concluída' : '⏳ Pendente'}</Text>
         <Text style={styles.descLabel}>Descrição:</Text>
-        <Text style={styles.desc}>{tarefa.descricao}</Text>
+        <Text style={styles.desc}>{tarefa.description || 'Sem descrição.'}</Text>
       </View>
 
+      {erro ? <Text style={styles.erro}>{erro}</Text> : null}
+
       {processando ? (
-        <ActivityIndicator size="large" color="#007BFF" style={{ marginVertical: 20 }} />
+        <ActivityIndicator size="large" color="#007BFF" />
       ) : (
         <>
-          <Botao
-            titulo={tarefa.concluida ? 'Reabrir Tarefa' : 'Marcar como Concluída'}
-            corFundo="#28A745"
-            onPress={alternarConclusao}
-          />
-          <Botao
-            titulo="Editar Tarefa"
-            corFundo="#007BFF"
-            onPress={() => navigation.navigate('NovaTarefa', { tarefa })}
-          />
-          <Botao
-            titulo="Excluir Tarefa"
-            corFundo="#DC3545"
-            onPress={excluirTarefa}
-          />
+          <Botao titulo={concluida ? 'Reabrir Tarefa' : 'Marcar como Concluída'} corFundo="#28A745" onPress={alternarStatus} />
+          <Botao titulo="Editar Tarefa" corFundo="#007BFF" onPress={() => navigation.navigate('NovaTarefa', { tarefa })} />
+          <Botao titulo="Excluir Tarefa" corFundo="#DC3545" onPress={excluir} />
         </>
       )}
     </View>
@@ -83,4 +70,5 @@ const styles = StyleSheet.create({
   info: { fontSize: 15, color: '#555', marginBottom: 6 },
   descLabel: { fontSize: 15, fontWeight: 'bold', color: '#333', marginTop: 14, marginBottom: 4 },
   desc: { fontSize: 15, color: '#666', lineHeight: 22 },
+  erro: { color: '#DC3545', textAlign: 'center', marginBottom: 12, fontWeight: '600' },
 });
